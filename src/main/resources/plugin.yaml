@@ -13,7 +13,7 @@ spec:
   repo: https://github.com/shxora/halo-plugin-privacy-image
   issues: https://github.com/shxora/halo-plugin-privacy-image/issues
   displayName: "隐私图片"
-  description: "在默认编辑器中插入隐私图片：访客只看到模糊图，作者登录后自动显示原图，原图不可通过公开链接访问。"
+  description: "在默认编辑器中插入隐私图片：自动生成独立模糊副本，访客只能看到模糊图，作者登录后自动显示原图。"
   license:
     - name: "GPL-3.0"
       url: "https://github.com/shxora/halo-plugin-privacy-image/blob/main/LICENSE"
