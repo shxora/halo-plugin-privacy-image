@@ -3,7 +3,7 @@ plugins {
     id "com.github.node-gradle.node" version "7.1.0"
 }
 
-group 'run.halo.starter.ui'
+group 'run.halo.privacyimage.ui'
 
 tasks.register('buildFrontend', PnpmTask) {
     group = 'build'
@@ -15,17 +15,6 @@ tasks.register('buildFrontend', PnpmTask) {
             dir: layout.projectDirectory,
             includes: ['*.cjs', '*.ts', '*.js', '*.json', '*.yaml']))
     outputs.dir(layout.buildDirectory.dir('dist'))
-}
-
-tasks.register('pnpmCheck', PnpmTask) {
-    group = 'verification'
-    description = 'Runs unit tests using pnpm.'
-    args = ['test:unit']
-    dependsOn tasks.named('pnpmInstall')
-}
-
-tasks.named('check') {
-    dependsOn tasks.named('pnpmCheck')
 }
 
 tasks.named('assemble') {

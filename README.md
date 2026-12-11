@@ -1,79 +1,124 @@
-# plugin-starter
+# 隐私图片（Privacy Image）
 
-Halo 2.x 插件开发快速开始模板。
+给 Halo 默认富文本编辑器增加「隐私图片」：文章里插入的照片会生成一份经过处理的模糊副本。普通访客只能拿到模糊图，作者登录后自动看到原图，原图不会出现在文章 HTML 里。
 
-> [!WARNING]
-> 此项目将在未来被标记为过时，后续建议使用 [halo-dev/create-halo-plugin](https://github.com/halo-dev/create-halo-plugin) 以交互式的方式创建 Halo 插件项目。
+这是一个独立插件，不需要修改主题源码。
 
-## 开发环境
+## 效果
 
-插件开发的详细文档请查阅：<https://docs.halo.run/developer-guide/plugin/introduction>
+- 默认编辑器「+ / 插入内容」菜单增加「隐私图片」
+- 支持本地图片上传
+- 支持高斯模糊和马赛克
+- 模糊程度 1–100 可调
+- 上传后可以重新生成模糊效果
+- 可勾选「预览访客效果」查看实际公开效果
+- 一篇文章可以插入多张隐私图片
+- 作者登录后自动显示原图
+- 访客只返回模糊图
+- 原图接口只允许上传者/超级管理员访问；公开链接无法拿到原图
 
-所需环境：
+## 图片处理流程
 
-1. JDK 21
-2. Node 20
-3. pnpm 9
-4. Docker (可选)
-
-克隆项目：
-
-```bash
-git clone git@github.com:halo-sigs/plugin-starter.git
-
-# 或者当你 fork 之后
-
-git clone git@github.com:{your_github_id}/plugin-starter.git
+```text
+高清原图
+  ↓
+保存到插件私有数据目录（不公开）
+  ↓
+缩小到 16×16（马赛克按强度使用 8–32 像素块）
+  ↓
+高斯模糊 / 马赛克
+  ↓
+放大到展示尺寸（最长边 1600）
+  ↓
+重新编码 JPEG，移除 EXIF/IPTC 等元数据
+  ↓
+保存为独立模糊副本
 ```
 
-```bash
-cd path/to/plugin-starter
+原图和模糊图都是服务端生成的独立文件，不是通过 CSS 或前端遮罩实现。
+
+## 安装
+
+在 Halo 后台「插件」中上传 `plugin-privacy-image-1.0.0.jar`，启用即可。
+
+要求：Halo `>= 2.27.0`。
+
+## 使用
+
+1. 打开文章编辑器
+2. 点击工具栏的「+」或输入 `/`
+3. 选择「隐私图片」
+4. 选择本地图片
+5. 选择高斯模糊/马赛克、调节程度
+6. 点击「上传并生成模糊图」
+7. 保存文章
+
+上传后可以：
+
+- 切换模糊方式、调整程度，自动重新生成
+- 勾选「预览访客效果」查看访客看到的图
+- 删除编辑器里的图片块
+
+## 权限
+
+插件定义了角色模板：
+
+- `隐私图片管理`：上传、重新生成、删除
+- 匿名角色：只读 `view`，用于公开文章加载模糊图
+
+超级管理员默认拥有全部权限。普通作者如果要使用上传按钮，需要在用户角色里分配「隐私图片管理」。
+
+## 安全模型
+
+文章 HTML 中只有：
+
+```html
+<img src="/apis/api.privacyimage.halo.run/v1alpha1/privacy-images/{id}/view"
+     data-privacy-image-id="{id}">
 ```
 
-### 运行方式 1（推荐）
+没有原图地址。
 
-> 此方式需要本地安装 Docker
+- `GET /view`：匿名可访问；作者/管理员返回原图，其他人返回模糊图
+- `GET /original`：仅上传者/超级管理员可访问，其他请求返回 404
+- 响应带 `Cache-Control: private, no-store` 和 `Vary: Cookie`，避免 CDN/浏览器缓存把作者原图带给访客
+- 原图文件名随机，且存储在插件私有数据目录，不走 Halo 附件公开路径
 
-```bash
-# macOS / Linux
-./gradlew pnpmInstall
+## 数据与备份
 
-# Windows
-./gradlew.bat pnpmInstall
+原图、模糊图和模型记录都保存在：
+
+```text
+/root/.halo2/plugins/privacy-image/data
 ```
 
-```bash
-# macOS / Linux
-./gradlew haloServer
+Halo 的整站备份不一定包含插件私有目录，重要数据请单独备份该目录。
 
-# Windows
-./gradlew.bat haloServer
-```
+## 限制
 
-执行此命令后，会自动创建一个 Halo 的 Docker 容器并加载当前的插件，更多文档可查阅：<https://docs.halo.run/developer-guide/plugin/basics/devtools>
+- 依赖 Java ImageIO 支持的格式（JPEG、PNG、GIF、BMP 等）；HEIC/AVIF 是否可用取决于 JRE
+- 单张上传限制 25MB
+- 原图当前允许上传者和超级管理员查看；如果要求严格“仅上传者本人”，可以去掉管理员判断
+- 插件不会自动清理未使用的孤立文件；删除文章里的图片块只移除节点，不删除后台文件
 
-### 运行方式 2
-
-> 此方式需要使用源码运行 Halo
-
-编译插件：
+## 开发
 
 ```bash
-# macOS / Linux
+# 后端
 ./gradlew build
 
-# Windows
-./gradlew.bat build
+# UI
+cd ui
+pnpm install
+pnpm build
 ```
 
-修改 Halo 配置文件：
+构建产物：
 
-```yaml
-halo:
-  plugin:
-    runtime-mode: development
-    fixedPluginPath:
-      - "/path/to/plugin-starter"
+```text
+build/libs/plugin-privacy-image-1.0.0.jar
 ```
 
-最后重启 Halo 项目即可。
+## License
+
+GPL-3.0

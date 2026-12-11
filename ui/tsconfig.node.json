@@ -1,4 +1,4 @@
-{
+﻿{
   "extends": "@tsconfig/node20/tsconfig.json",
   "include": ["vite.config.*", "vitest.config.*"],
   "compilerOptions": {
@@ -10,3 +10,5 @@
     "types": ["node"]
   }
 }
+
+

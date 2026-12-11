@@ -1,0 +1,34 @@
+apiVersion: v1alpha1
+kind: Role
+metadata:
+  name: privacy-image-role-anonymous
+  labels:
+    halo.run/hidden: "true"
+    halo.run/role-template: "true"
+    rbac.authorization.halo.run/aggregate-to-anonymous: "true"
+  annotations:
+    rbac.authorization.halo.run/module: "隐私图片"
+    rbac.authorization.halo.run/display-name: "隐私图片匿名查看"
+rules:
+  - apiGroups: ["api.privacyimage.halo.run"]
+    resources: ["privacy-images/view", "privacy-images/original"]
+    verbs: ["get"]
+---
+apiVersion: v1alpha1
+kind: Role
+metadata:
+  name: privacy-image-role-manage
+  labels:
+    halo.run/role-template: "true"
+  annotations:
+    rbac.authorization.halo.run/module: "隐私图片"
+    rbac.authorization.halo.run/display-name: "隐私图片管理"
+    rbac.authorization.halo.run/ui-permissions: |
+      ["plugin:privacy-image:manage"]
+rules:
+  - apiGroups: ["api.privacyimage.halo.run"]
+    resources: ["privacy-images", "privacy-images/view", "privacy-images/original", "privacy-images/reprocess"]
+    verbs: ["get", "create", "update", "delete"]
+  - apiGroups: ["privacyimage.halo.run"]
+    resources: ["privacyimages"]
+    verbs: ["get", "list"]

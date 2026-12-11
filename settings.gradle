@@ -3,5 +3,6 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
-rootProject.name = 'plugin-starter'
+rootProject.name = 'plugin-privacy-image'
 include 'ui'
+

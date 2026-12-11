@@ -1,22 +1,20 @@
-# Refer https://docs.halo.run/developer-guide/plugin/basics/manifest
-
 apiVersion: plugin.halo.run/v1alpha1
 kind: Plugin
 metadata:
-  # The name defines how the plugin is invoked, A unique name
-  name: starter
+  name: privacy-image
 spec:
   enabled: true
-  requires: ">=2.23.0"
+  requires: ">=2.27.0"
   author:
-    name: Halo
-    website: https://github.com/halo-dev
+    name: Anomity
+    website: https://github.com/shxora
   logo: logo.png
-  homepage: https://github.com/halo-dev/plugin-starter#readme
-  repo: https://github.com/halo-dev/plugin-starter
-  issues: https://github.com/halo-dev/plugin-starter/issues
-  displayName: "插件快速开始模板"
-  description: "这是一个插件快速开始模板"
+  homepage: https://github.com/shxora/halo-plugin-privacy-image
+  repo: https://github.com/shxora/halo-plugin-privacy-image
+  issues: https://github.com/shxora/halo-plugin-privacy-image/issues
+  displayName: "隐私图片"
+  description: "在默认编辑器中插入隐私图片：访客只看到模糊图，作者登录后自动显示原图，原图不可通过公开链接访问。"
   license:
     - name: "GPL-3.0"
-      url: "https://github.com/halo-dev/plugin-starter/blob/main/LICENSE"
+      url: "https://github.com/shxora/halo-plugin-privacy-image/blob/main/LICENSE"
+  version: "1.0.0"
