@@ -16,12 +16,18 @@ const props = defineProps(nodeViewProps);
 const API_BASE = "/apis/api.privacyimage.halo.run/v1alpha1/privacy-images";
 
 const fileInput = ref<HTMLInputElement>();
+const frameRef = ref<HTMLElement>();
 const selectedFile = ref<File>();
 const localPreviewUrl = ref("");
 const editing = ref(false);
 const uploading = ref(false);
 const reprocessing = ref(false);
+const resizing = ref(false);
 const errorMessage = ref("");
+const displayWidth = ref<number>(Number(props.node.attrs.displayWidth) || 0);
+let resizeStartX = 0;
+let resizeStartWidth = 0;
+let resizeMaxWidth = 0;
 
 const blurType = ref<string>(props.node.attrs.blurType || "gaussian");
 const strength = ref<number>(props.node.attrs.strength || 60);
@@ -52,6 +58,9 @@ const viewUrl = computed(() =>
     : "",
 );
 const hasImage = computed(() => !!imageId.value);
+const frameStyle = computed(() =>
+  displayWidth.value > 0 ? { width: `${displayWidth.value}px` } : { width: "100%" },
+);
 
 function pickFile(event: Event) {
   const input = event.target as HTMLInputElement;
@@ -169,7 +178,39 @@ function removeImage() {
   props.deleteNode();
 }
 
+function startResize(event: PointerEvent) {
+  if (!frameRef.value) return;
+  event.preventDefault();
+  event.stopPropagation();
+  resizing.value = true;
+  resizeStartX = event.clientX;
+  const rect = frameRef.value.getBoundingClientRect();
+  resizeStartWidth = rect.width;
+  resizeMaxWidth = frameRef.value.parentElement?.clientWidth || rect.width;
+  displayWidth.value = Math.round(rect.width);
+  window.addEventListener("pointermove", onResizeMove);
+  window.addEventListener("pointerup", stopResize, { once: true });
+}
+
+function onResizeMove(event: PointerEvent) {
+  if (!resizing.value) return;
+  const nextWidth = Math.min(
+    resizeMaxWidth,
+    Math.max(120, resizeStartWidth + event.clientX - resizeStartX),
+  );
+  displayWidth.value = Math.round(nextWidth);
+}
+
+function stopResize() {
+  if (!resizing.value) return;
+  resizing.value = false;
+  window.removeEventListener("pointermove", onResizeMove);
+  props.updateAttributes({ displayWidth: displayWidth.value });
+}
+
 onBeforeUnmount(() => {
+  window.removeEventListener("pointermove", onResizeMove);
+  window.removeEventListener("pointerup", stopResize);
   if (localPreviewUrl.value) {
     URL.revokeObjectURL(localPreviewUrl.value);
   }
@@ -247,7 +288,17 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-else class="privacy-image-preview">
-      <img :src="viewUrl" :alt="node.attrs.alt || '隐私图片'" />
+      <div ref="frameRef" class="privacy-image-frame" :style="frameStyle">
+        <img :src="viewUrl" :alt="node.attrs.alt || '隐私图片'" />
+        <button
+          type="button"
+          class="privacy-image-resize-handle"
+          aria-label="调整图片大小"
+          title="拖动调整图片大小"
+          @pointerdown="startResize"
+          @dragstart.stop.prevent
+        ></button>
+      </div>
       <div class="privacy-image-controls" @dragstart.stop.prevent>
         <div class="privacy-image-note">作者登录后显示原图 · 访客看到模糊图</div>
         <div class="privacy-image-field">
@@ -502,6 +553,26 @@ onBeforeUnmount(() => {
   max-height: 520px;
   object-fit: contain;
   background: #f3f4f6;
+}
+.privacy-image-frame {
+  position: relative;
+  display: block;
+  max-width: 100%;
+}
+.privacy-image-resize-handle {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  z-index: 2;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #2563eb;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+  cursor: nwse-resize;
+  touch-action: none;
 }
 .privacy-image-controls {
   display: flex;

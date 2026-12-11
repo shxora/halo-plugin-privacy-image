@@ -26,6 +26,16 @@ declare module "@halo-dev/richtext-editor" {
 
 const VIEW_BASE = "/apis/api.privacyimage.halo.run/v1alpha1/privacy-images";
 
+function parseDisplayWidth(image: HTMLImageElement): number {
+  const width = Number(image.getAttribute("width"));
+  if (Number.isFinite(width) && width > 0) {
+    return width;
+  }
+  const style = image.getAttribute("style") || "";
+  const match = style.match(/(?:^|;)\s*width:\s*(\d+)px/i);
+  return match ? Number(match[1]) : 0;
+}
+
 export const PrivacyImageExtension = Node.create<ExtensionOptions>({
   name: "privacyImage",
   priority: 1000,
@@ -42,6 +52,7 @@ export const PrivacyImageExtension = Node.create<ExtensionOptions>({
       strength: { default: 60 },
       width: { default: 0 },
       height: { default: 0 },
+      displayWidth: { default: 0 },
       alt: { default: "" },
       version: { default: 0 },
     };
@@ -60,6 +71,7 @@ export const PrivacyImageExtension = Node.create<ExtensionOptions>({
             id,
             blurType: image.getAttribute("data-blur-type") || "gaussian",
             strength: Number(image.getAttribute("data-strength")) || 60,
+            displayWidth: parseDisplayWidth(image),
             alt: image.getAttribute("alt") || "",
           };
         },
@@ -77,6 +89,7 @@ export const PrivacyImageExtension = Node.create<ExtensionOptions>({
             id: match[1],
             blurType: image.getAttribute("data-blur-type") || "gaussian",
             strength: Number(image.getAttribute("data-strength")) || 60,
+            displayWidth: parseDisplayWidth(image),
             alt: image.getAttribute("alt") || "",
           };
         },
@@ -89,17 +102,20 @@ export const PrivacyImageExtension = Node.create<ExtensionOptions>({
     if (!id) {
       return ["span", { "data-privacy-image-empty": "true" }];
     }
-    return [
-      "img",
-      {
-        src: `${VIEW_BASE}/${id}/view`,
-        "data-privacy-image-id": id,
-        "data-blur-type": node.attrs.blurType,
-        "data-strength": String(node.attrs.strength),
-        alt: node.attrs.alt || "隐私图片",
-        loading: "lazy",
-      },
-    ];
+    const displayWidth = Number(node.attrs.displayWidth) || 0;
+    const attributes: Record<string, string> = {
+      src: `${VIEW_BASE}/${id}/view`,
+      "data-privacy-image-id": id,
+      "data-blur-type": node.attrs.blurType,
+      "data-strength": String(node.attrs.strength),
+      alt: node.attrs.alt || "隐私图片",
+      loading: "lazy",
+    };
+    if (displayWidth > 0) {
+      attributes.width = String(displayWidth);
+      attributes.style = `width: ${displayWidth}px; max-width: 100%; height: auto;`;
+    }
+    return ["img", attributes];
   },
 
   addNodeView() {
