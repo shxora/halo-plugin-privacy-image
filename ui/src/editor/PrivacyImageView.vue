@@ -66,6 +66,16 @@ function pickFile(event: Event) {
   errorMessage.value = "";
 }
 
+function clearSelectedFile() {
+  selectedFile.value = undefined;
+  if (localPreviewUrl.value) {
+    URL.revokeObjectURL(localPreviewUrl.value);
+    localPreviewUrl.value = "";
+  }
+  if (fileInput.value) fileInput.value.value = "";
+  errorMessage.value = "";
+}
+
 function apiErrorMessage(error: unknown) {
   if (axios.isAxiosError(error)) {
     return error.response?.data?.error || error.message;
@@ -139,21 +149,12 @@ async function reprocess() {
 
 function startEdit() {
   editing.value = true;
-  selectedFile.value = undefined;
-  if (localPreviewUrl.value) {
-    URL.revokeObjectURL(localPreviewUrl.value);
-    localPreviewUrl.value = "";
-  }
-  if (fileInput.value) fileInput.value.value = "";
+  clearSelectedFile();
 }
 
 function cancelEdit() {
   editing.value = false;
-  selectedFile.value = undefined;
-  if (localPreviewUrl.value) {
-    URL.revokeObjectURL(localPreviewUrl.value);
-    localPreviewUrl.value = "";
-  }
+  clearSelectedFile();
 }
 
 async function saveEdit() {
@@ -192,6 +193,15 @@ onBeforeUnmount(() => {
         {{ selectedFile ? selectedFile.name : "选择本地图片" }}
       </button>
       <div v-if="localPreviewUrl" class="privacy-image-local-preview">
+        <button
+          type="button"
+          class="privacy-image-remove-preview"
+          aria-label="移除所选图片"
+          title="移除所选图片"
+          @click.stop="clearSelectedFile"
+        >
+          ×
+        </button>
         <img :src="localPreviewUrl" alt="待上传图片预览" />
       </div>
       <div class="privacy-image-options">
@@ -310,6 +320,15 @@ onBeforeUnmount(() => {
           <span>{{ selectedFile ? selectedFile.name : "不选图片则只重新生成模糊效果" }}</span>
         </div>
         <div v-if="localPreviewUrl" class="privacy-image-local-preview">
+          <button
+            type="button"
+            class="privacy-image-remove-preview"
+            aria-label="移除所选图片"
+            title="移除所选图片"
+            @click.stop="clearSelectedFile"
+          >
+            ×
+          </button>
           <img :src="localPreviewUrl" alt="替换图片预览" />
         </div>
         <div class="privacy-image-edit-actions">
@@ -371,11 +390,34 @@ onBeforeUnmount(() => {
   cursor: pointer;
 }
 .privacy-image-local-preview {
+  position: relative;
   display: flex;
   justify-content: center;
   padding: 8px;
   border-radius: 9px;
   background: #f8fafc;
+}
+.privacy-image-remove-preview {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.privacy-image-remove-preview:hover {
+  background: rgba(15, 23, 42, 0.9);
 }
 .privacy-image-local-preview img {
   max-width: 100%;
