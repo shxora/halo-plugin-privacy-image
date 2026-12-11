@@ -36,6 +36,25 @@ function parseDisplayWidth(image: HTMLImageElement): number {
   return match ? Number(match[1]) : 0;
 }
 
+function parseTextAlign(image: HTMLImageElement): string {
+  const value = (image.getAttribute("data-privacy-align") || "").toLowerCase();
+  if (["left", "center", "right", "justify"].includes(value)) {
+    return value;
+  }
+  const style = image.getAttribute("style") || "";
+  const textAlign = style.match(/(?:^|;)\s*text-align:\s*(left|center|right|justify)/i);
+  if (textAlign) {
+    return textAlign[1]?.toLowerCase() || "left";
+  }
+  if (/margin-left:\s*auto/i.test(style) && /margin-right:\s*auto/i.test(style)) {
+    return "center";
+  }
+  if (/margin-left:\s*auto/i.test(style)) {
+    return "right";
+  }
+  return "left";
+}
+
 export const PrivacyImageExtension = Node.create<ExtensionOptions>({
   name: "privacyImage",
   priority: 1000,
@@ -53,9 +72,20 @@ export const PrivacyImageExtension = Node.create<ExtensionOptions>({
       width: { default: 0 },
       height: { default: 0 },
       displayWidth: { default: 0 },
+      textAlign: { default: "left" },
       alt: { default: "" },
       version: { default: 0 },
     };
+  },
+
+  onCreate() {
+    const textAlign = this.editor.extensionManager.extensions.find(
+      (extension) => extension.name === "textAlign",
+    );
+    const types = (textAlign?.options as { types?: string[] } | undefined)?.types;
+    if (Array.isArray(types) && !types.includes(this.name)) {
+      types.push(this.name);
+    }
   },
 
   parseHTML() {
@@ -72,6 +102,7 @@ export const PrivacyImageExtension = Node.create<ExtensionOptions>({
             blurType: image.getAttribute("data-blur-type") || "gaussian",
             strength: Number(image.getAttribute("data-strength")) || 60,
             displayWidth: parseDisplayWidth(image),
+            textAlign: parseTextAlign(image),
             alt: image.getAttribute("alt") || "",
           };
         },
@@ -90,6 +121,7 @@ export const PrivacyImageExtension = Node.create<ExtensionOptions>({
             blurType: image.getAttribute("data-blur-type") || "gaussian",
             strength: Number(image.getAttribute("data-strength")) || 60,
             displayWidth: parseDisplayWidth(image),
+            textAlign: parseTextAlign(image),
             alt: image.getAttribute("alt") || "",
           };
         },
@@ -103,17 +135,30 @@ export const PrivacyImageExtension = Node.create<ExtensionOptions>({
       return ["span", { "data-privacy-image-empty": "true" }];
     }
     const displayWidth = Number(node.attrs.displayWidth) || 0;
+    const textAlign = String(node.attrs.textAlign || "left");
+    const styles = ["display: block", "max-width: 100%", "height: auto"];
+    if (displayWidth > 0) {
+      styles.push(`width: ${displayWidth}px`);
+    }
+    if (textAlign === "center") {
+      styles.push("margin-left: auto", "margin-right: auto");
+    } else if (textAlign === "right") {
+      styles.push("margin-left: auto", "margin-right: 0");
+    } else {
+      styles.push("margin-left: 0", "margin-right: auto");
+    }
     const attributes: Record<string, string> = {
       src: `${VIEW_BASE}/${id}/view`,
       "data-privacy-image-id": id,
       "data-blur-type": node.attrs.blurType,
       "data-strength": String(node.attrs.strength),
+      "data-privacy-align": textAlign,
       alt: node.attrs.alt || "隐私图片",
       loading: "lazy",
+      style: styles.join("; ") + ";",
     };
     if (displayWidth > 0) {
       attributes.width = String(displayWidth);
-      attributes.style = `width: ${displayWidth}px; max-width: 100%; height: auto;`;
     }
     return ["img", attributes];
   },

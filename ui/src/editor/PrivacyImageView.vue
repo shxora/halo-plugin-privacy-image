@@ -58,9 +58,24 @@ const viewUrl = computed(() =>
     : "",
 );
 const hasImage = computed(() => !!imageId.value);
-const frameStyle = computed(() =>
-  displayWidth.value > 0 ? { width: `${displayWidth.value}px` } : { width: "100%" },
-);
+const frameStyle = computed(() => {
+  const style: Record<string, string> =
+    displayWidth.value > 0
+      ? { width: `${displayWidth.value}px` }
+      : { width: "100%" };
+  const textAlign = String(props.node.attrs.textAlign || "left");
+  if (textAlign === "center") {
+    style.marginLeft = "auto";
+    style.marginRight = "auto";
+  } else if (textAlign === "right") {
+    style.marginLeft = "auto";
+    style.marginRight = "0";
+  } else {
+    style.marginLeft = "0";
+    style.marginRight = "auto";
+  }
+  return style;
+});
 
 function pickFile(event: Event) {
   const input = event.target as HTMLInputElement;
@@ -178,6 +193,13 @@ function removeImage() {
   props.deleteNode();
 }
 
+function selectNode() {
+  const pos = props.getPos();
+  if (typeof pos === "number") {
+    props.editor.commands.setNodeSelection(pos);
+  }
+}
+
 function startResize(event: PointerEvent) {
   if (!frameRef.value) return;
   event.preventDefault();
@@ -288,7 +310,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-else class="privacy-image-preview">
-      <div ref="frameRef" class="privacy-image-frame" :style="frameStyle">
+      <div ref="frameRef" class="privacy-image-frame" :style="frameStyle" @click.stop="selectNode">
         <img :src="viewUrl" :alt="node.attrs.alt || '隐私图片'" />
         <button
           type="button"
