@@ -1,3 +1,9 @@
+/**
+ * Copyright (C) 2026 Anomity (shxora)
+ * This file is part of halo-plugin-privacy-image.
+ * Source: https://github.com/shxora/halo-plugin-privacy-image
+ * Licensed under GPL-3.0. See LICENSE and NOTICE.
+ */
 import {
   Node,
   ToolboxItem,
@@ -22,10 +28,11 @@ const VIEW_BASE = "/apis/api.privacyimage.halo.run/v1alpha1/privacy-images";
 
 export const PrivacyImageExtension = Node.create<ExtensionOptions>({
   name: "privacyImage",
+  priority: 1000,
 
   group: "block",
   atom: true,
-  draggable: true,
+  draggable: false,
   selectable: true,
 
   addAttributes() {
@@ -44,6 +51,7 @@ export const PrivacyImageExtension = Node.create<ExtensionOptions>({
     return [
       {
         tag: "img[data-privacy-image-id]",
+        priority: 1000,
         getAttrs: (element) => {
           const image = element as HTMLImageElement;
           const id = image.getAttribute("data-privacy-image-id") || "";
@@ -58,6 +66,7 @@ export const PrivacyImageExtension = Node.create<ExtensionOptions>({
       },
       {
         tag: 'img[src*="/privacy-images/"]',
+        priority: 900,
         getAttrs: (element) => {
           const image = element as HTMLImageElement;
           const match = image

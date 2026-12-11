@@ -1,3 +1,9 @@
+/*
+ * Copyright (C) 2026 Anomity (shxora)
+ * This file is part of halo-plugin-privacy-image.
+ * Source: https://github.com/shxora/halo-plugin-privacy-image
+ * Licensed under GPL-3.0. See LICENSE and NOTICE.
+ */
 package run.halo.privacyimage.service;
 
 import java.awt.Graphics2D;
@@ -50,14 +56,21 @@ public final class PrivacyImageProcessor {
         }
 
         String type = normalizeType(blurType);
-        int safeStrength = Math.max(1, Math.min(100, strength));
-        int smallEdge = "mosaic".equals(type)
-            ? 8 + (int) Math.round(safeStrength / 100.0 * 24)
-            : 16;
+        int safeStrength = Math.max(20, Math.min(100, strength));
 
-        double smallScale = Math.min(1.0, smallEdge / (double) Math.max(displayWidth, displayHeight));
-        int smallWidth = Math.max(1, (int) Math.round(displayWidth * smallScale));
-        int smallHeight = Math.max(1, (int) Math.round(displayHeight * smallScale));
+        int smallWidth;
+        int smallHeight;
+        if ("mosaic".equals(type)) {
+            // Mosaic block size in output pixels: 3 px at strength 20, 15 px at 100.
+            int blockSize = 3 + (int) Math.round((safeStrength - 20) / 80.0 * 12);
+            smallWidth = Math.max(1, (int) Math.ceil(displayWidth / (double) blockSize));
+            smallHeight = Math.max(1, (int) Math.ceil(displayHeight / (double) blockSize));
+        } else {
+            int smallEdge = 64;
+            double smallScale = Math.min(1.0, smallEdge / (double) Math.max(displayWidth, displayHeight));
+            smallWidth = Math.max(1, (int) Math.round(displayWidth * smallScale));
+            smallHeight = Math.max(1, (int) Math.round(displayHeight * smallScale));
+        }
 
         BufferedImage small = new BufferedImage(smallWidth, smallHeight, BufferedImage.TYPE_INT_RGB);
         Graphics2D smallGraphics = small.createGraphics();
@@ -73,7 +86,8 @@ public final class PrivacyImageProcessor {
 
         BufferedImage blurredSmall = "mosaic".equals(type)
             ? small
-            : gaussianBlur(small, 1 + (int) Math.round(safeStrength / 100.0 * 7));
+            : gaussianBlur(small,
+                (int) Math.round((safeStrength - 20) / 80.0 * 3.0));
 
         BufferedImage output = new BufferedImage(displayWidth, displayHeight,
             BufferedImage.TYPE_INT_RGB);
@@ -124,3 +138,4 @@ public final class PrivacyImageProcessor {
         return op.filter(source, null);
     }
 }
+

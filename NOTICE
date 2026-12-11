@@ -1,0 +1,37 @@
+隐私图片（Privacy Image / halo-plugin-privacy-image）
+Copyright (C) 2026 Anomity (GitHub: shxora)
+Source: https://github.com/shxora/halo-plugin-privacy-image
+License: GNU General Public License v3.0 (see LICENSE)
+
+This project is based on the Halo plugin-starter scaffold:
+https://github.com/halo-sigs/plugin-starter
+
+Additional terms under GNU GPL version 3 section 7
+--------------------------------------------------
+
+As permitted by section 7 of the GNU General Public License version 3, the
+following additional terms apply to this material:
+
+1. Preservation of author attribution
+
+   All copies and modified versions must preserve the following reasonable
+   author attributions in the source distribution and in the Appropriate Legal
+   Notices displayed by works containing this material:
+
+       Project: 隐私图片 (halo-plugin-privacy-image)
+       Original author: Anomity (GitHub: shxora)
+       Original source: https://github.com/shxora/halo-plugin-privacy-image
+
+2. Marking modified versions
+
+   Modified versions must be marked in a reasonable and prominent way as
+   different from the original, including the fact that they are modified and
+   the date of modification.
+
+3. No misrepresentation of origin
+
+   You may not misrepresent the origin of this material or claim the original
+   project as your own work.
+
+These additional terms are intended to satisfy GPL-3.0 section 7(b) and 7(c)
+and do not limit the permissions granted by the GNU GPL version 3.

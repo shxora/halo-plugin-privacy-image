@@ -1,3 +1,9 @@
+/*
+ * Copyright (C) 2026 Anomity (shxora)
+ * This file is part of halo-plugin-privacy-image.
+ * Source: https://github.com/shxora/halo-plugin-privacy-image
+ * Licensed under GPL-3.0. See LICENSE and NOTICE.
+ */
 package run.halo.privacyimage.service;
 
 import java.io.IOException;
@@ -53,7 +59,7 @@ public class PrivacyImageService {
             spec.setOriginalFile(originalFile);
             spec.setBlurredFile(blurredFile);
             spec.setBlurType("mosaic".equalsIgnoreCase(blurType) ? "mosaic" : "gaussian");
-            spec.setStrength(Math.max(1, Math.min(100, strength)));
+            spec.setStrength(Math.max(20, Math.min(100, strength)));
             spec.setWidth(processed.width());
             spec.setHeight(processed.height());
             spec.setCreatedAt(Instant.now());
@@ -76,7 +82,7 @@ public class PrivacyImageService {
             writeAtomic(dataDir.resolve(image.getSpec().getBlurredFile()), processed.bytes());
             image.getSpec().setBlurType(
                 "mosaic".equalsIgnoreCase(blurType) ? "mosaic" : "gaussian");
-            image.getSpec().setStrength(Math.max(1, Math.min(100, strength)));
+            image.getSpec().setStrength(Math.max(20, Math.min(100, strength)));
             image.getSpec().setWidth(processed.width());
             image.getSpec().setHeight(processed.height());
             return image;
@@ -120,3 +126,4 @@ public class PrivacyImageService {
         }
     }
 }
+

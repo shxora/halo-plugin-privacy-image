@@ -1,3 +1,9 @@
+/*
+ * Copyright (C) 2026 Anomity (shxora)
+ * This file is part of halo-plugin-privacy-image.
+ * Source: https://github.com/shxora/halo-plugin-privacy-image
+ * Licensed under GPL-3.0. See LICENSE and NOTICE.
+ */
 package run.halo.privacyimage;
 
 import lombok.extern.slf4j.Slf4j;
