@@ -4,7 +4,7 @@
  * Source: https://github.com/shxora/halo-plugin-privacy-image
  * Licensed under GPL-3.0. See LICENSE and NOTICE.
  */
-package run.halo.privacyimage;
+package dev.shxora.halo.privacyimage;
 
 import java.util.Map;
 import java.util.Optional;
@@ -30,8 +30,9 @@ import reactor.core.publisher.Mono;
 import run.halo.app.core.extension.endpoint.CustomEndpoint;
 import run.halo.app.extension.GroupVersion;
 import run.halo.app.extension.ReactiveExtensionClient;
-import run.halo.privacyimage.model.PrivacyImage;
-import run.halo.privacyimage.service.PrivacyImageService;
+import dev.shxora.halo.privacyimage.model.PrivacyImage;
+import dev.shxora.halo.privacyimage.service.PrivacyImageProcessor;
+import dev.shxora.halo.privacyimage.service.PrivacyImageService;
 
 @Slf4j
 @Component
@@ -68,9 +69,6 @@ public class PrivacyImageEndpoint implements CustomEndpoint {
                     }
                     String blurType = field(parts, "blurType", "gaussian");
                     int strength = parseInt(field(parts, "strength", "60"), 60);
-                    String contentType = Optional.ofNullable(filePart.headers().getContentType())
-                        .map(MediaType::toString)
-                        .orElse("application/octet-stream");
                     String filename = Optional.ofNullable(filePart.filename()).orElse("image");
                     return DataBufferUtils.join(filePart.content())
                         .flatMap(buffer -> {
@@ -81,7 +79,12 @@ public class PrivacyImageEndpoint implements CustomEndpoint {
                                 }
                                 byte[] bytes = new byte[size];
                                 buffer.read(bytes);
-                                return imageService.create(bytes, filename, contentType,
+                                String actualContentType =
+                                    PrivacyImageProcessor.detectImageContentType(bytes);
+                                if (actualContentType == null) {
+                                    return badRequest("不支持的图片格式");
+                                }
+                                return imageService.create(bytes, filename,
                                         blurType, strength, auth.getName())
                                     .flatMap(image -> ServerResponse.ok().bodyValue(toDto(image)));
                             } finally {
@@ -109,14 +112,22 @@ public class PrivacyImageEndpoint implements CustomEndpoint {
                     Mono<byte[]> bytes = showOriginal
                         ? imageService.readOriginal(image)
                         : imageService.readBlurred(image);
-                    MediaType mediaType = showOriginal
-                        ? parseType(image.getSpec().getContentType())
-                        : MediaType.IMAGE_JPEG;
-                    return bytes.flatMap(data -> ServerResponse.ok()
-                        .contentType(mediaType)
-                        .header(HttpHeaders.CACHE_CONTROL, "private, no-store, max-age=0")
-                        .header(HttpHeaders.VARY, "Cookie")
-                        .bodyValue(data));
+                    return bytes.flatMap(data -> {
+                        MediaType mediaType = showOriginal
+                            ? safeImageMediaType(data)
+                            : MediaType.IMAGE_JPEG;
+                        ServerResponse.BodyBuilder response = ServerResponse.ok()
+                            .contentType(mediaType)
+                            .header(HttpHeaders.CACHE_CONTROL, "private, no-store, max-age=0")
+                            .header(HttpHeaders.VARY, "Cookie")
+                            .header("X-Content-Type-Options", "nosniff");
+                        if (showOriginal
+                            && MediaType.APPLICATION_OCTET_STREAM.equals(mediaType)) {
+                            response.header(HttpHeaders.CONTENT_DISPOSITION,
+                                "attachment; filename=\"original.bin\"");
+                        }
+                        return response.bodyValue(data);
+                    });
                 }))
             .switchIfEmpty(notFound());
     }
@@ -130,11 +141,20 @@ public class PrivacyImageEndpoint implements CustomEndpoint {
                         return notFound();
                     }
                     return imageService.readOriginal(image)
-                        .flatMap(data -> ServerResponse.ok()
-                            .contentType(parseType(image.getSpec().getContentType()))
-                            .header(HttpHeaders.CACHE_CONTROL, "private, no-store, max-age=0")
-                            .header(HttpHeaders.VARY, "Cookie")
-                            .bodyValue(data));
+                        .flatMap(data -> {
+                            MediaType mediaType = safeImageMediaType(data);
+                            ServerResponse.BodyBuilder response = ServerResponse.ok()
+                                .contentType(mediaType)
+                                .header(HttpHeaders.CACHE_CONTROL,
+                                    "private, no-store, max-age=0")
+                                .header(HttpHeaders.VARY, "Cookie")
+                                .header("X-Content-Type-Options", "nosniff");
+                            if (MediaType.APPLICATION_OCTET_STREAM.equals(mediaType)) {
+                                response.header(HttpHeaders.CONTENT_DISPOSITION,
+                                    "attachment; filename=\"original.bin\"");
+                            }
+                            return response.bodyValue(data);
+                        });
                 }))
             .switchIfEmpty(notFound());
     }
@@ -204,7 +224,10 @@ public class PrivacyImageEndpoint implements CustomEndpoint {
         return auth.getName().equals(image.getSpec().getOwner())
             || auth.getAuthorities().stream().anyMatch(authority -> {
                 String name = authority.getAuthority();
-                return "ROLE_SUPER_ADMIN".equals(name) || name.contains("super-admin");
+                return "ROLE_super-role".equals(name)
+                    || "super-role".equals(name)
+                    || "ROLE_SUPER_ADMIN".equals(name)
+                    || name.contains("super-admin");
             });
     }
 
@@ -229,9 +252,13 @@ public class PrivacyImageEndpoint implements CustomEndpoint {
         }
     }
 
-    private static MediaType parseType(String value) {
+    private static MediaType safeImageMediaType(byte[] data) {
+        String detected = PrivacyImageProcessor.detectImageContentType(data);
+        if (detected == null) {
+            return MediaType.APPLICATION_OCTET_STREAM;
+        }
         try {
-            return MediaType.parseMediaType(value);
+            return MediaType.parseMediaType(detected);
         } catch (Exception e) {
             return MediaType.APPLICATION_OCTET_STREAM;
         }

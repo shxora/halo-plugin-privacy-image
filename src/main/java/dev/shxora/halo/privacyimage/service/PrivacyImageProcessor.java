@@ -4,7 +4,7 @@
  * Source: https://github.com/shxora/halo-plugin-privacy-image
  * Licensed under GPL-3.0. See LICENSE and NOTICE.
  */
-package run.halo.privacyimage.service;
+package dev.shxora.halo.privacyimage.service;
 
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -14,8 +14,11 @@ import java.awt.image.Kernel;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.Iterator;
 import java.util.Locale;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 
 /**
  * 隐私图片处理：先降到很小尺寸，再模糊/马赛克，最后放大并重新编码。
@@ -31,6 +34,46 @@ public final class PrivacyImageProcessor {
     }
 
     public record Processed(byte[] bytes, int width, int height) {
+    }
+
+    /**
+     * Detect the image MIME type from the actual bytes, never from the client declaration.
+     * Only safe raster image formats are accepted.
+     */
+    public static String detectImageContentType(byte[] data) {
+        if (data == null || data.length == 0) {
+            return null;
+        }
+        try (ImageInputStream input =
+            ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
+            if (input == null) {
+                return null;
+            }
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) {
+                return null;
+            }
+            ImageReader reader = readers.next();
+            try {
+                String format = reader.getFormatName();
+                if (format == null) {
+                    return null;
+                }
+                return switch (format.toLowerCase(Locale.ROOT)) {
+                    case "jpeg", "jpg" -> "image/jpeg";
+                    case "png" -> "image/png";
+                    case "gif" -> "image/gif";
+                    case "bmp" -> "image/bmp";
+                    case "webp" -> "image/webp";
+                    case "wbmp" -> "image/vnd.wap.wbmp";
+                    default -> null;
+                };
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException | RuntimeException e) {
+            return null;
+        }
     }
 
     public static Processed process(byte[] original, String blurType, int strength)

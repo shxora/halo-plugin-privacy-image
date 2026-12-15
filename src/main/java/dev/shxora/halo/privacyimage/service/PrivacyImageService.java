@@ -4,7 +4,7 @@
  * Source: https://github.com/shxora/halo-plugin-privacy-image
  * Licensed under GPL-3.0. See LICENSE and NOTICE.
  */
-package run.halo.privacyimage.service;
+package dev.shxora.halo.privacyimage.service;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -19,7 +19,7 @@ import reactor.core.scheduler.Schedulers;
 import run.halo.app.extension.Metadata;
 import run.halo.app.extension.ReactiveExtensionClient;
 import run.halo.app.plugin.PluginsRootGetter;
-import run.halo.privacyimage.model.PrivacyImage;
+import dev.shxora.halo.privacyimage.model.PrivacyImage;
 
 @Slf4j
 @Service
@@ -38,9 +38,13 @@ public class PrivacyImageService {
         }
     }
 
-    public Mono<PrivacyImage> create(byte[] original, String filename, String contentType,
+    public Mono<PrivacyImage> create(byte[] original, String filename,
         String blurType, int strength, String owner) {
         return Mono.fromCallable(() -> {
+            String actualContentType = PrivacyImageProcessor.detectImageContentType(original);
+            if (actualContentType == null) {
+                throw new IllegalArgumentException("不支持的图片格式");
+            }
             String id = UUID.randomUUID().toString();
             String originalFile = id + ".bin";
             String blurredFile = id + ".jpg";
@@ -55,7 +59,7 @@ public class PrivacyImageService {
             PrivacyImage.PrivacyImageSpec spec = new PrivacyImage.PrivacyImageSpec();
             spec.setOwner(owner);
             spec.setOriginalFilename(filename);
-            spec.setContentType(contentType == null ? "application/octet-stream" : contentType);
+            spec.setContentType(actualContentType);
             spec.setOriginalFile(originalFile);
             spec.setBlurredFile(blurredFile);
             spec.setBlurType("mosaic".equalsIgnoreCase(blurType) ? "mosaic" : "gaussian");

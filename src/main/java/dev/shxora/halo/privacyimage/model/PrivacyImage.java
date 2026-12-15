@@ -4,7 +4,7 @@
  * Source: https://github.com/shxora/halo-plugin-privacy-image
  * Licensed under GPL-3.0. See LICENSE and NOTICE.
  */
-package run.halo.privacyimage.model;
+package dev.shxora.halo.privacyimage.model;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
